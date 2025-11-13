@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banking Application Design</title>
+    <!-- 1. Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        /* Simple scrollbar for logs */
+        .log-panel::-webkit-scrollbar { width: 4px; }
+        .log-panel::-webkit-scrollbar-thumb { background-color: #9ca3af; border-radius: 20px; }
+        .log-panel { scroll-behavior: smooth; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans antialiased">
+
+    <div class="container mx-auto max-w-7xl p-4 sm:p-8">
+        
+        <!-- Header -->
+        <header class="mb-8">
+            <h1 class="text-4xl font-bold text-gray-900">Behavioral Patterns Bank</h1>
+            <p class="text-lg text-gray-600">A demo of the Observer, Strategy, and Command patterns in JavaScript.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Column 1: Account & Actions -->
+            <div class="lg:col-span-2 space-y-8">
+                
+                <!-- Account Selection Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <label for="account-select" class="block text-sm font-medium text-gray-700 mb-2">Select Account</label>
+                    <select id="account-select" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <option value="acct1">AC_SAV_001 (Jane Doe - Savings)</option>
+                        <option value="acct2">AC_CUR_002 (John Smith - Current)</option>
+                        <option value="acct3">AC_FD_003 (Mikey - Fixed Deposit)</option>
+                    </select>
+                </div>
+
+                <!-- Account Details Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Account Details</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <div class="text-xs font-medium text-gray-500 uppercase">Balance</div>
+                            <div id="balance-display" class="text-3xl font-bold text-green-600">$1,000.00</div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-medium text-gray-500 uppercase">Account Owner</div>
+                            <div id="owner-display" class="text-lg font-medium text-gray-800">Jane Doe</div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-medium text-gray-500 uppercase">Account Type</div>
+                            <div id="type-display" class="text-lg font-medium text-gray-800">Savings</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Transactions</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        
+                        <!-- Deposit / Withdraw -->
+                        <div class="space-y-4">
+                            <div>
+                                <label for="dw-amount" class="block text-sm font-medium text-gray-700">Amount</label>
+                                <input type="number" id="dw-amount" placeholder="100.00" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            </div>
+                            <div class="flex space-x-4">
+                                <button id="deposit-btn" class="w-full flex-1 justify-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                                    Deposit
+                                </button>
+                                <button id="withdraw-btn" class="w-full flex-1 justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
+                                    Withdraw
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Transfer -->
+                        <div class="space-y-4">
+                            <div>
+                                <label for="transfer-account" class="block text-sm font-medium text-gray-700">To Account</label>
+                                <select id="transfer-account" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                    <!-- Options will be populated by JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label for="transfer-amount" class="block text-sm font-medium text-gray-700">Amount</tabel>
+                                <input type="number" id="transfer-amount" placeholder="50.00" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            </div>
+                            <button id="transfer-btn" class="w-full justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                                Transfer
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Strategy Pattern Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Interest Calculation (Strategy Pattern)</h2>
+                    <p class="text-sm text-gray-600 mb-4">Interest rates depend on the account type (Strategy).
+                        <br>Savings: 3% | Fixed Deposit: 7% | Current: 0%
+                    </p>
+                    <button id="calc-interest-btn" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
+                        Calculate Annual Interest
+                    </button>
+                    <div id="interest-result" class="mt-4 text-lg font-semibold text-gray-800"></div>
+                </div>
+
+            </div>
+
+            <!-- Column 2: Logs & History -->
+            <div class="lg:col-span-1 space-y-8">
+                
+                <!-- Observer Pattern Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Notification Log (Observer Pattern)</h2>
+                    <p class="text-sm text-gray-600 mb-4">This log is an "Observer" and is notified of all transactions.</p>
+                    <div id="notification-log" class="log-panel h-64 w-full overflow-y-auto rounded-lg bg-gray-900 p-4 font-mono text-sm text-green-400 space-y-2">
+                        <!-- Notifications appear here -->
+                    </div>
+                </div>
+
+                <!-- Command Pattern Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Transaction History (Command Pattern)</h2>
+                    <p class="text-sm text-gray-600 mb-4">Transactions are "Commands" and can be undone.</p>
+                    <button id="undo-btn" class="w-full justify-center rounded-lg bg-yellow-500 px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm hover:bg-yellow-600 mb-4">
+                        Undo Last Transaction
+                    </button>
+                    <div id="history-log" class="log-panel h-64 w-full overflow-y-auto rounded-lg bg-gray-100 p-4 text-sm text-gray-700 space-y-2">
+                        <!-- History appears here -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // -----------------------------------------------------------------
+        // --- PATTERN 2: STRATEGY (Interest Calculation) ------------------
+        // -----------------------------------------------------------------
+        
+        /**
+         * The Strategy Interface (as a base class)
+         * Declares the method for calculating interest.
+         */
+        class InterestStrategy {
+            calculate(balance) {
+                throw new Error("This method must be overridden!");
+            }
+        }
+
+        /**
+         * Concrete Strategy 1: For Savings Accounts
+         */
+        class SavingsInterestStrategy extends InterestStrategy {
+            calculate(balance) {
+                return balance * 0.03; // 3% interest
+            }
+        }
+
+        /**
+         * Concrete Strategy 2: For Fixed Deposit Accounts
+         */
+        class FixedDepositInterestStrategy extends InterestStrategy {
+            calculate(balance) {
+                return balance * 0.07; // 7% interest
+            }
+        }
+
+        /**
+         * Concrete Strategy 3: For Current Accounts
+         */
+        class CurrentAccountInterestStrategy extends InterestStrategy {
+            calculate(balance) {
+                return 0; // 0% interest
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // --- PATTERN 1: OBSERVER (Notification System) -------------------
+        // -----------------------------------------------------------------
+
+        /**
+         * The Observer Interface (as a base class)
+         * Declares the update method that gets called by the Subject.
+         */
+        class Observer {
+            update(message) {
+                throw new Error("This method must be overridden!");
+            }
+        }
+
+        // --- Concrete Observers ---
+
+        /**
+         * Concrete Observer 1: Updates the notification log panel.
+         */
+        class NotificationLogger extends Observer {
+            constructor(logElement) {
+                super();
+                this.logElement = logElement;
+            }
+
+            update(message) {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                let color = "text-green-400";
+                if (message.type.includes('ERROR') || message.type.includes('WITHDRAW')) {
+                    color = "text-red-400";
+                }
+                if (message.type.includes('UNDO')) {
+                    color = "text-yellow-400";
+                }
+                
+                logEntry.innerHTML = `<div>[${timestamp}] <span class="${color}">[${message.type}]</span> ${message.details}</div>`;
+                this.logElement.appendChild(logEntry);
+                this.logElement.scrollTop = this.logElement.scrollHeight; // Auto-scroll
+            }
+        }
+
+        /**
+         * Concrete Observer 2: Updates the main balance display.
+         */
+        class BalanceUIUpdater extends Observer {
+            constructor(balanceEl, ownerEl, typeEl) {
+                super();
+                this.balanceEl = balanceEl;
+                this.ownerEl = ownerEl;
+                this.typeEl = typeEl;
+            }
+
+            update(message) {
+                // This observer only cares about messages that affect its state
+                if (message.type.includes('DEPOSIT') || message.type.includes('WITHDRAW') || message.type.includes('TRANSFER') || message.type.includes('UNDO')) {
+                    this.balanceEl.textContent = formatCurrency(message.newBalance);
+                }
+                if (message.type === 'ACCOUNT_SWITCH') {
+                    this.balanceEl.textContent = formatCurrency(message.account.balance);
+                    this.ownerEl.textContent = message.account.owner;
+                    this.typeEl.textContent = message.account.accountType;
+                }
+            }
+        }
+        
+        /**
+         * Concrete Observer 3: Updates the transaction history panel.
+         */
+        class HistoryLogger extends Observer {
+            constructor(logElement) {
+                super();
+                this.logElement = logElement;
+            }
+            
+            update(message) {
+                // Only log successful commands
+                if (message.type === 'COMMAND_EXECUTED') {
+                    const logEntry = document.createElement('div');
+                    logEntry.className = "p-2 bg-white rounded shadow-sm border border-gray-200";
+                    logEntry.textContent = message.details;
+                    this.logElement.appendChild(logEntry);
+                    this.logElement.scrollTop = this.logElement.scrollHeight;
+                } else if (message.type === 'COMMAND_UNDONE') {
+                    // Find and remove the last history log
+                    if(this.logElement.lastChild) {
+                        this.logElement.removeChild(this.logElement.lastChild);
+                    }
+                }
+            }
+        }
+
+
+        // -----------------------------------------------------------------
+        // --- Core Model: BankAccount (The "Subject") ---------------------
+        // -----------------------------------------------------------------
+        
+        /**
+         * The BankAccount class acts as the "Subject" (or "Observable").
+         * It maintains a list of observers and notifies them of state changes.
+         * It also acts as the "Context" for the Strategy pattern.
+         */
+        class BankAccount {
+            constructor(id, owner, accountType, initialBalance) {
+                this.id = id;
+                this.owner = owner;
+                this.accountType = accountType;
+                this.balance = initialBalance;
+                this.observers = []; // List of observers
+                this.setInterestStrategy(); // Set the strategy based on type
+            }
+
+            // --- Observer Pattern Methods (Subject) ---
+            addObserver(observer) {
+                this.observers.push(observer);
+            }
+
+            removeObserver(observer) {
+                this.observers = this.observers.filter(obs => obs !== observer);
+            }
+
+            notifyObservers(message) {
+                // Add context to the message before sending
+                const fullMessage = {
+                    ...message,
+                    accountId: this.id,
+                    newBalance: this.balance
+                };
+                for (const observer of this.observers) {
+                    observer.update(fullMessage);
+                }
+            }
+
+            // --- Strategy Pattern Methods (Context) ---
+            setInterestStrategy() {
+                if (this.accountType === 'Savings') {
+                    this.interestStrategy = new SavingsInterestStrategy();
+                } else if (this.accountType === 'FixedDeposit') {
+                    this.interestStrategy = new FixedDepositInterestStrategy();
+                } else {
+                    this.interestStrategy = new CurrentAccountInterestStrategy();
+                }
+            }
+
+            calculateInterest() {
+                return this.interestStrategy.calculate(this.balance);
+            }
+
+            // --- Business Logic Methods ---
+            deposit(amount) {
+                this.balance += amount;
+                this.notifyObservers({
+                    type: 'DEPOSIT_SUCCESS',
+                    details: `Deposited ${formatCurrency(amount)} into ${this.id}.`
+                });
+                return true;
+            }
+
+            withdraw(amount) {
+                if (this.balance >= amount) {
+                    this.balance -= amount;
+                    this.notifyObservers({
+                        type: 'WITHDRAW_SUCCESS',
+                        details: `Withdrew ${formatCurrency(amount)} from ${this.id}.`
+                    });
+                    return true;
+                } else {
+                    this.notifyObservers({
+                        type: 'WITHDRAW_ERROR',
+                        details: `Failed to withdraw ${formatCurrency(amount)} from ${this.id}. Insufficient funds.`
+                    });
+                    return false;
+                }
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // --- PATTERN 3: COMMAND (Transaction Handling) -------------------
+        // -----------------------------------------------------------------
+        
+        /**
+         * The Command Interface (as a base class)
+         * Declares methods for executing and undoing a command.
+         */
+        class Command {
+            constructor() {
+                this.description = "Generic Command";
+            }
+            execute() { throw new Error("Execute must be overridden!"); }
+            undo() { throw new Error("Undo must be overridden!"); }
+        }
+
+        /**
+         * Concrete Command 1: Deposit
+         */
+        class DepositCommand extends Command {
+            constructor(account, amount) {
+                super();
+                this.account = account;
+                this.amount = amount;
+                this.description = `Deposit ${formatCurrency(amount)} to ${account.id}`;
+            }
+
+            execute() {
+                return this.account.deposit(this.amount);
+            }
+
+            undo() {
+                this.account.withdraw(this.amount); // Simplified undo
+                this.account.notifyObservers({
+                    type: 'UNDO_DEPOSIT',
+                    details: `Undid deposit of ${formatCurrency(this.amount)} from ${this.account.id}.`
+                });
+            }
+        }
+        
+        /**
+         * Concrete Command 2: Withdraw
+         */
+        class WithdrawCommand extends Command {
+            constructor(account, amount) {
+                super();
+                this.account = account;
+                this.amount = amount;
+                this.description = `Withdraw ${formatCurrency(amount)} from ${account.id}`;
+            }
+
+            execute() {
+                return this.account.withdraw(this.amount);
+            }
+
+            undo() {
+                this.account.deposit(this.amount); // Simplified undo
+                this.account.notifyObservers({
+                    type: 'UNDO_WITHDRAW',
+                    details: `Undid withdrawal of ${formatCurrency(this.amount)} to ${this.account.id}.`
+                });
+            }
+        }
+        
+        /**
+         * Concrete Command 3: Transfer
+         */
+        class TransferCommand extends Command {
+            constructor(fromAccount, toAccount, amount) {
+                super();
+                this.fromAccount = fromAccount;
+                this.toAccount = toAccount;
+                this.amount = amount;
+                this.description = `Transfer ${formatCurrency(amount)} from ${fromAccount.id} to ${toAccount.id}`;
+            }
+
+            execute() {
+                // Attempt to withdraw first
+                if (this.fromAccount.withdraw(this.amount)) {
+                    this.toAccount.deposit(this.amount);
+                    return true;
+                }
+                return false; // Withdraw failed, so did transfer
+            }
+
+            undo() {
+                // Reverse the transaction
+                this.toAccount.withdraw(this.amount);
+                this.fromAccount.deposit(this.amount);
+                this.fromAccount.notifyObservers({
+                    type: 'UNDO_TRANSFER',
+                    details: `Undid transfer of ${formatCurrency(this.amount)}.`
+                });
+            }
+        }
+
+        /**
+         * The "Invoker" class
+         * It executes commands and keeps a history for undo operations.
+         */
+        class TransactionManager {
+            constructor() {
+                this.commandHistory = [];
+                // We'll add observers to the manager itself to log history
+                this.observers = []; 
+            }
+            
+            // --- Observer Methods (for logging history) ---
+            addObserver(observer) { this.observers.push(observer); }
+            notifyObservers(message) {
+                for (const observer of this.observers) {
+                    observer.update(message);
+                }
+            }
+
+            executeCommand(command) {
+                if (command.execute()) {
+                    // On success, push to history and notify
+                    this.commandHistory.push(command);
+                    this.notifyObservers({
+                        type: 'COMMAND_EXECUTED',
+                        details: command.description
+                    });
+                } else {
+                    // On failure, do not push to history (notify handled by account)
+                }
+            }
+
+            undoLastCommand() {
+                const command = this.commandHistory.pop();
+                if (command) {
+                    command.undo();
+                    this.notifyObservers({
+                        type: 'COMMAND_UNDONE',
+                        details: `Undid: ${command.description}`
+                    });
+                } else {
+                    // Notify the main log that there's nothing to undo
+                    this.notifyObservers({
+                       type: 'UNDO_ERROR',
+                       details: 'No transactions to undo.'
+                    });
+                }
+            }
+        }
+
+
+        // -----------------------------------------------------------------
+        // --- Application Setup & Event Listeners -------------------------
+        // -----------------------------------------------------------------
+        
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+
+        // Wait for the DOM to load
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- Get DOM Elements ---
+            const accountSelect = document.getElementById('account-select');
+            const balanceDisplay = document.getElementById('balance-display');
+            const ownerDisplay = document.getElementById('owner-display');
+            const typeDisplay = document.getElementById('type-display');
+            const notificationLog = document.getElementById('notification-log');
+            const historyLog = document.getElementById('history-log');
+            const depositAmountInput = document.getElementById('dw-amount');
+            const depositBtn = document.getElementById('deposit-btn');
+            const withdrawBtn = document.getElementById('withdraw-btn');
+            const transferAccountSelect = document.getElementById('transfer-account');
+            const transferAmountInput = document.getElementById('transfer-amount');
+            const transferBtn = document.getElementById('transfer-btn');
+            const undoBtn = document.getElementById('undo-btn');
+            const calcInterestBtn = document.getElementById('calc-interest-btn');
+            const interestResult = document.getElementById('interest-result');
+
+            // --- Initialize Core Components ---
+            
+            // 1. Create the Transaction Manager (Invoker)
+            const transactionManager = new TransactionManager();
+
+            // 2. Create Observers
+            const uiNotifier = new NotificationLogger(notificationLog);
+            const uiBalancer = new BalanceUIUpdater(balanceDisplay, ownerDisplay, typeDisplay);
+            const uiHistoryLogger = new HistoryLogger(historyLog);
+            
+            // The history logger observes the manager
+            transactionManager.addObserver(uiHistoryLogger);
+            // The notification logger observes the manager (for undo errors)
+            transactionManager.addObserver(uiNotifier);
+
+            // 3. Create Accounts (Subjects)
+            const accounts = {
+                'acct1': new BankAccount('AC_SAV_001', 'Jane Doe', 'Savings', 1000),
+                'acct2': new BankAccount('AC_CUR_002', 'John Smith', 'Current', 500),
+                'acct3': new BankAccount('AC_FD_003', 'Mikey', 'FixedDeposit', 10000)
+            };
+            
+            let currentAccount = accounts['acct1'];
+
+            // 4. Register Observers with all Subjects (Accounts)
+            for (const acct of Object.values(accounts)) {
+                acct.addObserver(uiNotifier);
+                acct.addObserver(uiBalancer);
+                // The history logger is NOT added to accounts, only to the manager
+            }
+            
+            // --- Helper Functions ---
+            
+            function updateAccountUI() {
+                // Use the observer's update method to switch context
+                uiBalancer.update({ type: 'ACCOUNT_SWITCH', account: currentAccount });
+                
+                // Populate transfer dropdown
+                transferAccountSelect.innerHTML = '';
+                for (const [id, acct] of Object.entries(accounts)) {
+                    if (id !== currentAccount.id) {
+                        const option = document.createElement('option');
+                        option.value = id;
+                        option.textContent = `${acct.id} (${acct.owner})`;
+                        transferAccountSelect.appendChild(option);
+                    }
+                }
+                
+                // Clear interest result
+                interestResult.textContent = '';
+            }
+
+            // --- Bind Event Listeners ---
+            
+            // Account switching
+            accountSelect.addEventListener('change', () => {
+                currentAccount = accounts[accountSelect.value];
+                updateAccountUI();
+            });
+            
+            // Deposit (Command)
+            depositBtn.addEventListener('click', () => {
+                const amount = parseFloat(depositAmountInput.value);
+                if (amount > 0) {
+                    const command = new DepositCommand(currentAccount, amount);
+                    transactionManager.executeCommand(command);
+                    depositAmountInput.value = '';
+                }
+            });
+            
+            // Withdraw (Command)
+            withdrawBtn.addEventListener('click', () => {
+                const amount = parseFloat(depositAmountInput.value);
+                if (amount > 0) {
+                    const command = new WithdrawCommand(currentAccount, amount);
+                    transactionManager.executeCommand(command);
+                    depositAmountInput.value = '';
+                }
+            });
+            
+            // Transfer (Command)
+            transferBtn.addEventListener('click', () => {
+                const amount = parseFloat(transferAmountInput.value);
+                const toAccountId = transferAccountSelect.value;
+                const toAccount = accounts[toAccountId];
+                if (amount > 0 && toAccount) {
+                    const command = new TransferCommand(currentAccount, toAccount, amount);
+                    transactionManager.executeCommand(command);
+                    transferAmountInput.value = '';
+                }
+            });
+            
+            // Undo (Command)
+            undoBtn.addEventListener('click', () => {
+                transactionManager.undoLastCommand();
+            });
+            
+            // Calculate Interest (Strategy)
+            calcInterestBtn.addEventListener('click', () => {
+                const interest = currentAccount.calculateInterest();
+                interestResult.textContent = `Calculated Annual Interest: ${formatCurrency(interest)}`;
+            });
+
+            // --- Initial Load ---
+            updateAccountUI();
+            uiNotifier.update({ type: 'SYSTEM', details: 'Bank simulation initialized.'});
+        });
+
+    </script>
+</body>
+</html>
